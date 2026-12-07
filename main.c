@@ -13,21 +13,37 @@ struct regs {
     uint64_t ret_addr; // Return address sitting on top of the stack when get_regs begins
 };
 
+// Thread state values
+typedef enum {
+    READY,
+    RUNNING,
+    BLOCKED,
+    TERMINATED
+} thread_state_t;
+
+// Thread control block
+typedef struct user_tcb {
+    int tid; // thread id
+    thread_state_t state; // current thread state
+    size_t stack_size; // stack size
+    struct regs registers; // register values
+} user_tcb;
+
 extern void get_regs(struct regs *out);
 
 int main() {
     // initializes all fields with value 0 on main's stack
-    struct regs r = {0};
-    get_regs(&r);
+    user_tcb tcb = {0};
+    get_regs(&tcb.registers);
 
-    printf("RSP      = 0x%016llx\n", (unsigned long long)r.rsp);
-    printf("RBP      = 0x%016llx\n", (unsigned long long)r.rbp);
-    printf("RBX      = 0x%016llx\n", (unsigned long long)r.rbx);
-    printf("R12      = 0x%016llx\n", (unsigned long long)r.r12);
-    printf("R13      = 0x%016llx\n", (unsigned long long)r.r13);
-    printf("R14      = 0x%016llx\n", (unsigned long long)r.r14);
-    printf("R15      = 0x%016llx\n", (unsigned long long)r.r15);
-    printf("RET_ADDR = 0x%016llx\n", (unsigned long long)r.ret_addr);
+    printf("RSP      = 0x%016llx\n", (unsigned long long)tcb.registers.rsp);
+    printf("RBP      = 0x%016llx\n", (unsigned long long)tcb.registers.rbp);
+    printf("RBX      = 0x%016llx\n", (unsigned long long)tcb.registers.rbx);
+    printf("R12      = 0x%016llx\n", (unsigned long long)tcb.registers.r12);
+    printf("R13      = 0x%016llx\n", (unsigned long long)tcb.registers.r13);
+    printf("R14      = 0x%016llx\n", (unsigned long long)tcb.registers.r14);
+    printf("R15      = 0x%016llx\n", (unsigned long long)tcb.registers.r15);
+    printf("RET_ADDR = 0x%016llx\n", (unsigned long long)tcb.registers.ret_addr);
 
     return 0;
 }
