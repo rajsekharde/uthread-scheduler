@@ -1,6 +1,6 @@
 # User-space thread scheduler
 
-A lightweight user-space thread scheduler and state manager built in C to explore fast context switching, custom scheduling policies, and low-overhead concurrency without kernel intervention.
+A lightweight user-space thread scheduler and state manager built in C to explore fast context switching, custom scheduling policies, and low-overhead concurrency without kernel intervention. Similar to goroutines used in Go, in a smaller scale.
 
 Features:
 - State and context management using a Thread Control Block (TCB)
