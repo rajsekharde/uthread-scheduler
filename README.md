@@ -8,6 +8,15 @@ Features:
 - Safe, lightweight context switch by saving and restoring CPU register values
 - Low stack size (few KBs) and fast creation and cleanup
 
+## Planned timeline
+
+- Replace get_regs with a two-way context switch: write a context switching function that saves register values of current function and loads register values of new function. Test between main and a helper function.
+- Allocate stack space and create thread frames: Allocate a dedicated stack space per thread sized as a multiple of 4096 bytes.
+- Build a ready queue and round-robin scheduler: Circular queue / doubly linked list of TCBs, and a function to move a thread to back of the queue and context switch to the next thread in the queue.
+- Add thread creation, joining and basic blocking. Implement thread_create(), thread_join(tid, &retval) (blocking the caller in BLOCKED state until the target thread finishes)
+- Add preemption using signals or timer ticks.
+- Add additional scheduling policies and thread diagnostics.
+
 ## Project status
 
 Research + experimental phase
