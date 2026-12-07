@@ -21,14 +21,19 @@ Stores id, state, context of a user space thread
 ```bash
 // Stores register values
 struct regs {
-    uint64_t rsp; // stack pointer at entry to get_regs
-    uint64_t rbp; // base pointer of the caller (main)
-    uint64_t rbx; // callee-saved general-purpose register RBX
-    uint64_t r12; // callee-saved general-purpose register R12
-    uint64_t r13; // callee-saved general-purpose register R13
-    uint64_t r14; // callee-saved general-purpose register R14
-    uint64_t r15; // callee-saved general-purpose register R15
-    uint64_t ret_addr; // Return address sitting on top of the stack when get_regs begins
+    uint64_t rsp; # Stack pointer: Tracks the top of the thread's stack so local variables, spilled registers, and return addresses stay tied to that thread.
+
+    uint64_t rbp; # Base/frame pointer: Marks a fixed reference point in a function's stack frame when frame pointers are enabled (-fno-omit-frame-pointer), and acts as a callee-saved register across calls.
+
+    uint64_t rbx; # Callee-saved general register: Any called function (store_registers or context_switch) must preserve rbx if it uses it, so saving/restoring it keeps the caller's value intact across a switch.
+
+    uint64_t r12; # Callee-saved general register: Works like rbx—used by compiled C code for long-lived local values across function calls, so it must survive a thread switch.
+
+    uint64_t r13; # Callee-saved general register: Same as r12; preserved across calls so a resumed thread sees the exact value it had before switching out.
+    uint64_t r14; # callee-saved general-purpose register R14
+    uint64_t r15; # callee-saved general-purpose register R15
+
+    uint64_t ret_addr; # Return address: Holds the instruction address where execution should resume ((%rsp) on entry to store_registers / context_switch), or the entry wrapper address for a newly created thread.
 };
 
 // Thread state values
@@ -41,9 +46,27 @@ typedef enum {
 
 // Thread control block
 typedef struct user_tcb {
-    int tid; // thread id
-    thread_state_t state; // current thread state
-    size_t stack_size; // stack size
-    struct regs registers; // register values
+    int tid; # Thread ID: Unique identifier for a thread so you can tell threads apart in logs, debugging, or future operations like join or lookup.
+
+    thread_state_t state; # Lifecycle state: Records whether the thread is READY to run, currently RUNNING, BLOCKED waiting on something, or TERMINATED after finishing.
+
+    size_t stack_size; # Stack size: Stores how many bytes were allocated for the thread's stack (helpful for bounds checks, debugging, and freeing memory later).
+    
+    struct regs registers; # Saved register snapshot: Holds the struct regs values for this specific thread so the scheduler can save and restore its execution state.
 } user_tcb;
+```
+
+## %016llx: Format placeholder:
+```bash
+    %: Starts a format specifier.
+
+    0: Pad with leading zeros instead of spaces (so a smaller number prints with leading 0s rather than blank spaces).
+
+    16: Minimum width of 16 characters. A 64-bit value has 16 hex digits (0–9, a–f), so this keeps every address/register aligned to 16 digits.
+
+    ll: Length modifier meaning long long (64-bit integer type).
+
+    x: Print in lowercase hexadecimal (a–f).
+
+%llx expects an unsigned long long. r.rsp is type-casted from uint64_t to unsigned long long.
 ```

@@ -29,37 +29,44 @@ typedef struct user_tcb {
     struct regs registers; // register values
 } user_tcb;
 
-extern void get_regs(struct regs *out);
+extern void store_registers(struct regs *out);
+extern void context_switch(struct regs *old_ctx, struct regs *new_ctx);
+
+void printRegs(user_tcb *tcb);
 
 int main() {
-    // initializes all fields with value 0 on main's stack
-    user_tcb tcb = {0};
-    get_regs(&tcb.registers);
+    // declare main and alt context structs with default values
+    struct regs main_ctx = {0};
+    struct regs alt_ctx = {0};
+    int phase = 0; // initialize stack variable
 
-    printf("RSP      = 0x%016llx\n", (unsigned long long)tcb.registers.rsp);
-    printf("RBP      = 0x%016llx\n", (unsigned long long)tcb.registers.rbp);
-    printf("RBX      = 0x%016llx\n", (unsigned long long)tcb.registers.rbx);
-    printf("R12      = 0x%016llx\n", (unsigned long long)tcb.registers.r12);
-    printf("R13      = 0x%016llx\n", (unsigned long long)tcb.registers.r13);
-    printf("R14      = 0x%016llx\n", (unsigned long long)tcb.registers.r14);
-    printf("R15      = 0x%016llx\n", (unsigned long long)tcb.registers.r15);
-    printf("RET_ADDR = 0x%016llx\n", (unsigned long long)tcb.registers.ret_addr);
+    // store register values of main function in main_ctx
+    store_registers(&main_ctx);
+
+    // false for alt_ctx
+    if(phase == 0) {
+        phase = 1; // update stack variable for main_ctx
+        
+        alt_ctx = main_ctx; // main and alt ctx point to the same stack and return address
+        printf("Switching from main (phase 0 -> 1)\n");
+
+        // switch from main to alt ctx
+        context_switch(&main_ctx, &alt_ctx);
+    }
+
+    // continue in alt ctx
+    printf("Back in main (phase = %d)\n", phase);
 
     return 0;
 }
 
-/*
-%016llx: Format placeholder:
-
-    %: Starts a format specifier.
-
-    0: Pad with leading zeros instead of spaces (so a smaller number prints with leading 0s rather than blank spaces).
-
-    16: Minimum width of 16 characters. A 64-bit value has 16 hex digits (0–9, a–f), so this keeps every address/register aligned to 16 digits.
-
-    ll: Length modifier meaning long long (64-bit integer type).
-
-    x: Print in lowercase hexadecimal (a–f).
-
-%llx expects an unsigned long long. r.rsp is type-casted from uint64_t to unsigned long long.
-*/
+void printRegs(user_tcb *tcb) {
+    printf("RSP      = 0x%016llx\n", (unsigned long long)tcb->registers.rsp);
+    printf("RBP      = 0x%016llx\n", (unsigned long long)tcb->registers.rbp);
+    printf("RBX      = 0x%016llx\n", (unsigned long long)tcb->registers.rbx);
+    printf("R12      = 0x%016llx\n", (unsigned long long)tcb->registers.r12);
+    printf("R13      = 0x%016llx\n", (unsigned long long)tcb->registers.r13);
+    printf("R14      = 0x%016llx\n", (unsigned long long)tcb->registers.r14);
+    printf("R15      = 0x%016llx\n", (unsigned long long)tcb->registers.r15);
+    printf("RET_ADDR = 0x%016llx\n", (unsigned long long)tcb->registers.ret_addr);
+}

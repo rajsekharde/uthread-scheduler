@@ -1,12 +1,12 @@
-# exports the get_regs symbol so the linker (ld) can connect main.c's call to this label
-.global get_regs
+# exports the store_registers symbol so the linker (ld) can connect main.c's call to this label
+.global store_registers
 
-# .type get_regs, @function marks the symbol as a function in the ELF object metadata
-.type get_regs, @function
+# .type store_registers, @function marks the symbol as a function in the ELF object metadata
+.type store_registers, @function
 
-# void get_regs(struct regs *out)
+# void store_registers(struct regs *out)
 # %rdi holds the pointer to 'out'
-get_regs:
+store_registers:
     movq %rsp, 0(%rdi)      # save stack pointer
     movq %rbp, 8(%rdi)      # save frame pointer
     movq %rbx, 16(%rdi)     # save RBX
