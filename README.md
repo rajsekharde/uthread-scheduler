@@ -21,25 +21,7 @@ Features:
 
 Research + experimental phase
 
-This version stores register values for main thread as main_ctx, updates a stack variable, copies register values to alt_ctx and performs a context switch from main_ctx to alt_ctx. Since both main and alt ctx point to the same stack and return address, the thread runs main function again, prints updated value of stack variable and exits.
+In this version, main allocates a chunk of memory to act as worker_fn's private stack, writes the address of worker_fn onto the top of that new stack, and records that stack pointer and entry address inside worker_tcb.
 
-Call & argument passing:
-- Under the System V AMD64 ABI (standard on Linux), the first integer or pointer argument is passed in the %rdi register, and second argument in %rsi register.
-- When main executes store_registers(&r), the CPU loads the memory address of r into %rdi.
-- When main executes context_switch(&main_ctx, %alt_ctx), the CPU loads the memory address of main_ctx into %rdi, and the memory address of alt_ctx into %rsi.
-- The call instruction: When main calls get_regs, the CPU pushes the address of the next instruction in main (the return address) onto the stack and decrements %rsp by 8 bytes, then jumps to store_registers:.
+When main calls context_switch(&main_tcb.registers, &worker_tcb.registers), the CPU saves main's current registers and stack pointer (%rsp) into main_tcb, swaps %rsp over to worker_fn's new stack, and executes ret. That ret pops worker_fn's address off the new stack and jumps straight into worker_fn with its own local variable local_val = 42 safely on its own stack. When worker_fn calls context_switch back, it saves worker_tcb and restores main_tcb, landing right after the context_switch call in main.
 
-Execution inside store_registers.s:
-- movq %rsp, 0(%rdi) through movq %r15, 48(%rdi): Copies 64-bit (q = quadword) register values into memory at (%rdi + offset)
-- movq (%rsp), %rax and movq %rax, 56(%rdi): Dereferences %rsp to read the return address saved on the stack and stores it in r.ret_addr
-- ret: Pops the return address off the stack back into %rip (the instruction pointer), returning control to main right after store_registers(&r)
-
-Execution inside context_switch.s:
-- Save outgoing context (%rdi = main_ctx):
-    - Writes %rsp, %rbp, %rbx, %r12, %r13, %r14, and %r15 into offsets 0 through 48 of main_ctx.
-    - Reads (%rsp) (the return address pushed by call context_switch) into %rax and stores it at offset 56 (ret_addr) of main_ctx.
-- Restore incoming context (%rsi = alt_ctx):
-    - Loads saved callee-saved registers (%rbp, %rbx, %r12–%r15) from alt_ctx.
-    - Sets %rsp to 0(%rsi) (alt_ctx.rsp), loads 56(%rsi) (alt_ctx.ret_addr) into %rax, writes %rax to (%rsp), and executes ret.
-- Jump on ret:
-    - ret pops the 8-byte address from (%rsp) (incrementing %rsp by 8) and jumps execution to that address—which is right after context_switch(&main_ctx, &alt_ctx) in main().
